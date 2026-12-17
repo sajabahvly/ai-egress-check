@@ -119,6 +119,7 @@ ENDPOINTS=(
   "OpenAI API|https://api.openai.com"
   "ChatGPT Web|https://chatgpt.com"
   "Gemini API|https://generativelanguage.googleapis.com"
+  "Cursor API|https://api2.cursor.sh"
 )
 
 EP_JSON=""

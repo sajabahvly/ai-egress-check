@@ -13,11 +13,14 @@
     .\check-ai-egress.ps1 -ExpectedCountry JP
 .EXAMPLE
     .\check-ai-egress.ps1 -Proxy http://127.0.0.1:7890 -Json
+.EXAMPLE
+    .\check-ai-egress.ps1 -UseSystemProxy
 #>
 
 [CmdletBinding()]
 param(
     [string]$Proxy = "",
+    [switch]$UseSystemProxy,
     [string]$ExpectedCountry = "",
     [string[]]$BlockedRegions = @("CN", "HK", "MO", "RU", "BY", "IR", "KP", "SY", "CU"),
     [int]$TimeoutSec = 8,
@@ -107,6 +110,9 @@ try {
 $effectiveProxy = $Proxy
 if (-not $effectiveProxy -and $envProxy.HTTPS_PROXY) { $effectiveProxy = $envProxy.HTTPS_PROXY }
 if (-not $effectiveProxy -and $envProxy.HTTP_PROXY)  { $effectiveProxy = $envProxy.HTTP_PROXY }
+if (-not $effectiveProxy -and $UseSystemProxy -and $winProxyEnabled -and $winProxyServer) {
+    $effectiveProxy = if ($winProxyServer -match "^https?://") { $winProxyServer } else { "http://$winProxyServer" }
+}
 
 # 2. Fetch exit IP & geo metadata (primary: ipinfo.io, fallback: ip-api.com + cloudflare trace)
 $egress = [PSCustomObject]@{
@@ -175,7 +181,8 @@ $targets = @(
     @{ Name = "Claude Web";    Url = "https://claude.ai" },
     @{ Name = "OpenAI API";    Url = "https://api.openai.com" },
     @{ Name = "ChatGPT Web";   Url = "https://chatgpt.com" },
-    @{ Name = "Gemini API";    Url = "https://generativelanguage.googleapis.com" }
+    @{ Name = "Gemini API";    Url = "https://generativelanguage.googleapis.com" },
+    @{ Name = "Cursor API";    Url = "https://api2.cursor.sh" }
 )
 
 $endpointResults = @()
@@ -196,7 +203,8 @@ $warnings = New-Object System.Collections.Generic.List[string]
 $errors = New-Object System.Collections.Generic.List[string]
 
 if (-not $effectiveProxy -and $winProxyEnabled) {
-    $warnings.Add("Windows System Proxy is ON ($winProxyServer), but terminal HTTP_PROXY/HTTPS_PROXY is empty. CLI tools may bypass proxy unless TUN mode is active.")
+    $fixUrl = if ($winProxyServer -match "^https?://") { $winProxyServer } else { "http://$winProxyServer" }
+    $warnings.Add("Windows System Proxy is ON ($winProxyServer), but terminal HTTP_PROXY/HTTPS_PROXY is empty. Run `$env:HTTPS_PROXY='$fixUrl' or re-run with -UseSystemProxy unless TUN mode is active.")
 }
 
 if (-not $egress.IP) {

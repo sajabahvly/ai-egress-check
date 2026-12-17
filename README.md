@@ -30,6 +30,7 @@
   OpenAI API          : OK (HTTP 421, 360 ms)
   ChatGPT Web         : OK (HTTP 200, 620 ms)
   Gemini API          : OK (HTTP 404, 290 ms)
+  Cursor API          : OK (HTTP 404, 310 ms)
 
 Result: PASS (exit code 0)
 ```
@@ -49,6 +50,9 @@ Result: PASS (exit code 0)
 
 # 显式指定本地代理端口并输出 JSON
 .\check-ai-egress.ps1 -Proxy http://127.0.0.1:7890 -Json
+
+# 未设终端环境变量时，直接复用 Windows 系统代理端口做检测
+.\check-ai-egress.ps1 -UseSystemProxy
 ```
 
 ### macOS / Linux (Bash)
@@ -74,7 +78,7 @@ chmod +x check-ai-egress.sh
 
 1. **代理配置检查**：读取 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` / `NO_PROXY`；在 Windows 上额外比对系统代理状态，若系统代理开启而终端变量为空，会提示排查 TUN 模式或补全环境变量。
 2. **公网出口与 ASN 识别**：依次通过 `ipinfo.io`、`ip-api.com` 与 Cloudflare Trace 探测真实出口 IP、国家/地区、ASN/运营商，并对常见云厂商机房段给出提示。
-3. **AI 端点可达性与延迟测试**：探测 `api.anthropic.com`、`claude.ai`、`api.openai.com`、`chatgpt.com`、`generativelanguage.googleapis.com` 的响应状态与耗时（注：API 根路径返回 `401`/`403`/`404` 均表示 TLS 与网络路由可达）。
+3. **AI 端点可达性与延迟测试**：探测 `api.anthropic.com`、`claude.ai`、`api.openai.com`、`chatgpt.com`、`generativelanguage.googleapis.com`、`api2.cursor.sh` 的响应状态与耗时（注：API 根路径返回 `401`/`403`/`404` 均表示 TLS 与网络路由可达）。
 
 ### 退出码约定（便于接入启动包装命令）
 
